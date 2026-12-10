@@ -936,7 +936,10 @@ static unsafe class Day10 {
 		u128 prod =1;
 
 		foreach (string line in File.ReadAllLines("day_10.txt").Append("")) { /* trailing blank flushes the last region */
-			if (line.Length >0) { g.Add(line); continue; }
+			if (line.Length >0) {
+				g.Add(line);
+				continue;
+			}
 			if (g.Count ==0) continue;
 			prod *=(u64)solve(g);
 			g.Clear();
