@@ -878,9 +878,12 @@ static unsafe class Day10 {
 		i32 M =m +1;
 		i64 *//:
 			a =stackalloc i64[(n +1) *M],
-			u =stackalloc i64[n +1], v =stackalloc i64[M], mv =stackalloc i64[M]; /* mv =minv */
+			u =stackalloc i64[n +1],
+			v =stackalloc i64[M],
+			mv =stackalloc i64[M]; /* mv =minv */
 		i32 *//:
-			pp =stackalloc i32[M], way =stackalloc i32[M];
+			pp =stackalloc i32[M],
+			way =stackalloc i32[M];
 		bool *used =stackalloc bool[M];
 
 		for (i32 i =0; i <n; i++) { /* BFS from robot i */
