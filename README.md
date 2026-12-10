@@ -11,15 +11,15 @@ Expect `unsafe` code and very dense formatting.
 
 | Day | Status |
 |---|---|
-| [Day 1](#day-1) | ⭐⭐ |
+| [Day 1](#day-1) | ** |
 | Day 2 | todo |
 | Day 3 | todo |
 | Day 4 | todo |
-| [Day 5](#day-5) | ⭐⭐ |
-| [Day 6](#day-6) | ⭐⭐ |
-| [Day 7](#day-7) | ⭐⭐ |
-| [Day 8](#day-8) | ⭐⭐ |
-| Day 9 | todo |
+| [Day 5](#day-5) | ** |
+| [Day 6](#day-6) | ** |
+| [Day 7](#day-7) | ** |
+| [Day 8](#day-8) | ** |
+| [Day 9](#day-9) | ** |
 | Day 10 | todo |
 | Day 11 | todo |
 | Day 12 | todo |
@@ -554,9 +554,9 @@ static unsafe class Day07 {
 
 [Puzzle](https://adventofcode.com/2026/day/8) · Word Pass: generate a mountain pass password from a short seed that is stretched into a huge string.
 
-Part 1: read a length of password from a repeated seed, at a start and length given.
+- Part 1: read a length of password from a repeated seed, at a start and length given.
 
-Part 2: same password, but the password start is increased by 100000000000000, which is WAYY to big to simply build the string out.
+- Part 2: same password, but the password start is increased by 100000000000000, which is WAYY to big to simply build the string out.
 
 <details>
 <summary>Show code</summary>
@@ -598,6 +598,240 @@ static unsafe class Day08 {
 		Console.WriteLine
 			($"Part 1: {new string(part_1)}\n"+
 			$"Part 2: {new string(part_2)}");
+	}
+}
+```
+
+</details>
+
+[↑ Back to index](#index)
+
+---
+
+## Day 9
+
+[Puzzle](https://adventofcode.com/2026/day/9) · Peaceful Parlor: repair a damaged soft serve mainboard by working out the shape of each broken trace, then price the print job.
+
+- Part 1: deduce every damaged trace that can only be one shape, then total the position-weighted print times of the traces known so far
+- Part 2: every trace must join into a single closed loop, so every damaged trace gets a shape, then total the print time of the whole board
+
+<details>
+<summary>Show code</summary>
+
+```csharp
+using System;
+using System.IO;
+using System.Runtime.CompilerServices;
+
+using u8 = byte;
+using u16 = System.UInt16;
+using u32 = System.UInt32;
+using u64 = System.UInt64;
+using i8 = sbyte;
+using i16 = System.Int16;
+using i32 = System.Int32;
+using i64 = System.Int64;
+
+static class mw {
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
+	public static i32 b2i(bool b) => Unsafe.As<bool, u8>(ref b);
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
+	public static u64 b2u(bool b) => Unsafe.As<bool, u8>(ref b);
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
+	public static i32 pc(i32 v) { v -=v >>1 &0x5; v =(v &0x3) +(v >>2 &0b11);
+		return v; }	/* popcount of a 4 bit mask & pair sums */
+} /* <NR># could make this a one liner but cba with this anymore */
+
+unsafe readonly struct bitmap(u64 *w) {
+	public bool this[u32 i] {
+		get => (w[i >>6] >>(i32)(i &63) &1) !=0;
+		set => w[i >>6] =w[i >>6] &~(1UL <<(i32)(i &63)) |mw.b2u(value) <<(i32)(i &63);
+	}
+}
+
+static unsafe class Day09 {
+	static i32 w, h, N, yes, ec, oc, qc;
+	static i8[] s; static i32[] deg, other, et, oi, ov, q, en; /* edge id / (cell, dir), -1 OOB */
+	static bitmap wall, inQ;
+
+	/* bitmask U=1 D=2 L=4 R=8, 0 damaged, 16 obstruction */
+	static i64 part1(string[] f) {
+		i32 W =w +2, changed =1;
+		i64 sum =0;
+
+		Span<u8> g = stackalloc u8[(h + 2) * W];
+		u8 *lut =stackalloc u8[128];
+		i32 *//:
+			off =stackalloc i32[4] { -W, W, -1, 1 },
+			opp =stackalloc i32[4] { 2, 1, 8, 4 },
+			cost =stackalloc i32[16];
+
+		g.Fill(16);
+		lut['.'] =0; lut['#'] =16; lut['|'] =3; lut['-'] =12; lut['F'] =10; lut['7'] =6; lut['L'] =9; lut['J'] =5;
+		cost[3] =2; cost[12] =3; cost[10] =5; cost[6] =7; cost[9] =11; cost[5] =13;
+		for (i32 y =0; y <h; y++) for (i32 x =0; x <w; x++) g[(y +1) *W +x +1] =lut[f[y][x]];
+
+		while (changed !=0) {
+			changed =0;
+			for (i32 y =1; y <=h; y++) for (i32 x =1; x <=w; x++) {
+				i32 i =y *W +x, pm =0, fm =0;
+				if (g[i] !=0) continue; /* only damaged tiles can change */
+				for (i32 d =0; d <4; d++) {
+					i32 nv =g[i +off[d]], bit =1 <<d;
+					i32 fo =mw.b2i((nv &15 &opp[d]) !=0) &mw.b2i(nv <16);
+					fm |=bit &-fo;
+					pm |=bit &-(fo |mw.b2i(nv ==0));
+				}
+				i32 m =pm &-mw.b2i(mw.pc(pm) ==2) |fm &-mw.b2i(mw.pc(fm) ==2);
+				g[i] |=(u8)m;
+				changed |=mw.b2i(m !=0);
+			}
+		}
+		for (i32 y =0; y <h; y++) for (i32 x =0; x <w; x++) sum +=cost[g[(y +1) *W +x +1] &15] *(1L +y +1000L *x);
+		return sum;
+	}
+
+	static void push(i32 c) { if (!inQ[(u32)c]) { inQ[(u32)c] =true; q[qc++] =c; } }
+
+	static bool set(i32 e, i32 v) {
+		if (s[e] ==v) return true;
+		if (s[e] !=-1) return false;
+		s[e] =(i8)v; et[ec++] =e;
+		i32 a =e >>1, b =a +((e &1) ==0 ?1 :w);
+		if (v ==0) { push(a); push(b); return true; }
+		yes++;
+		if ((++deg[a] >2) | (++deg[b] >2)) return false;
+		i32 ea =other[a], eb =other[b];
+		if (ea ==b) { if (yes !=N) return false; } /* only the final edge can close it */
+		else {
+			oi[oc] =ea; ov[oc++] =other[ea]; oi[oc] =eb; ov[oc++] =other[eb];
+			other[ea] =eb; other[eb] =ea; push(ea); push(eb);
+		}
+		push(a); push(b);
+		return true;
+	}
+
+	static void undo(i32 me, i32 mo) {
+		while (ec >me) {
+			i32 e =et[--ec], a =e >>1, b =a +((e &1) ==0 ?1 :w);
+			if (s[e] ==1) { deg[a]--; deg[b]--; yes--; }
+			s[e] =-1;
+		}
+		while (oc >mo) { oc--; other[oi[oc]] =ov[oc]; }
+	}
+
+	static void drain() { while (qc >0) inQ[(u32)q[--qc]] =false; }
+
+	static bool propagate() {
+		while (qc >0) {
+			i32 v =q[--qc], c1 =0, cu =0, v4 =v <<2;
+			inQ[(u32)v] =false;
+			if (wall[(u32)v]) continue;
+			for (i32 d =0; d <4; d++) { i32 e =en[v4 +d]; if (e <0) continue; c1 +=mw.b2i(s[e] ==1); cu +=mw.b2i(s[e] <0); }
+			bool ok =c1 <=2 & c1 +cu >=2;
+			if (ok & (c1 ==2 | c1 +cu ==2))
+				for (i32 d =0; d <4 & ok; d++) { i32 e =en[v4 +d]; if (e >=0 && s[e] <0) ok =set(e, c1 ==2 ?0 :1); }
+			else if (ok & c1 ==1 & yes +1 <N) { /* joining v to the path */
+				i32 u0 =other[v];
+				for (i32 d =0; d <4 & ok; d++) {
+					i32 e =en[v4 +d]; if (e <0 || s[e] >=0) continue;
+					i32 a =e >>1, nb =a ==v ?a +((e &1) ==0 ?1 :w) :a;
+					if (nb ==u0) ok =set(e, 0);
+				}
+			}
+			if (!ok) { drain(); return false; }
+		}
+		return true;
+	}
+
+	static bool go(i32 e, i32 v) {
+		if (set(e, v) && propagate()) return true;
+		drain();
+		return false;
+	}
+
+	static i32 choose() {
+		i32 any =-1;
+		for (i32 v =0; v <w *h; v++) {
+			if (wall[(u32)v] || deg[v] >=2) continue;
+			for (i32 d =0; d <4; d++) {
+				i32 e =en[v <<2 |d]; if (e <0 || s[e] >=0) continue;
+				if (deg[v] ==1) return e;
+				any =any <0 ?e :any; break;
+			}
+		}
+		return any;
+	}
+
+	static bool dfs(i32 cap) { /* <NR># used to have a recursive search here instead, which was kinda better */
+		i32[] fe =new i32[cap], fm =new i32[cap], fo =new i32[cap], fp =new i32[cap];
+		i32 sp =0;
+		bool fwd =true;
+
+		for (;;) {
+			if (fwd) {
+				i32 pick =choose();
+				if (pick >=0) { fe[sp] =pick; fm[sp] =ec; fo[sp] =oc; fp[sp++] =0; }
+				else if (yes ==N) return true;
+			}
+			for (;;) { /* undo top frame and try its next value */
+				if (sp ==0) return false;
+				i32 t =sp -1;
+				undo(fm[t], fo[t]);
+				if (fp[t] ==2) { sp--; continue; }
+				fwd =go(fe[t], 1 -fp[t]++); /* tries 1, then 0 */
+				break;
+			}
+		}
+	}
+
+	static void Main() {
+		string[] f =Array.FindAll(File.ReadAllLines("day_9.txt"), l => l.Length >0);
+		h =f.Length; w =f[0].Length;
+		i32 V =w *h, E =2 *V;
+		i64 p1 =part1(f), p2 =0;
+		u64 *wm =stackalloc u64[V +64 >>6], qm =stackalloc u64[V +64 >>6];
+		wall =new(wm); inQ =new(qm);
+
+		s =new i8[E]; Array.Fill<i8>(s, -1);
+		deg =new i32[V]; other =new i32[V]; q =new i32[V]; en =new i32[V *4];
+		et =new i32[E]; oi =new i32[2 *E +4]; ov =new i32[2 *E +4];
+		i32[] msk =new i32[128], cost =new i32[16];
+		msk['|'] =3; msk['-'] =12; msk['F'] =10; msk['7'] =6; msk['L'] =9; msk['J'] =5;
+		cost[3] =2; cost[12] =3; cost[10] =5; cost[6] =7; cost[9] =11; cost[5] =13;
+
+		for (i32 v =0; v <V; v++) { /* 2v is v_right, 2v+1 is v_down */
+			i32 x =v %w, y =v /w; /* <NR># basicaly a wfc edge table*/
+			en[v *4] =y >0 ?2 *(v -w) +1 :-1;
+			en[v *4 +1] =y <h -1 ?2 *v +1 :-1;
+			en[v *4 +2] =x >0 ?2 *(v -1) :-1;
+			en[v *4 +3] =x <w -1 ?2 *v :-1;
+			other[v] =v;
+			wall[(u32)v] =f[y][x] =='#';
+			N +=mw.b2i(!wall[(u32)v]);
+		}
+		for (i32 v =0; v <V; v++) {
+			char ch =f[v /w][v %w];
+			if (ch =='.') continue;
+			for (i32 d =0; d <4; d++) {
+				i32 e =en[v *4 +d], want =wall[(u32)v] ?0 :msk[ch] >>d &1;
+				if (e < 0) {
+					if (want ==1) return;
+					continue;
+				}
+				if (!set(e, want))return;
+			}
+		}
+		for (i32 v =0; v <V; v++) push(v);
+		if (!propagate() || !dfs(E +1)) return;
+
+		for (i32 v =0; v <V; v++) {
+			if (wall[(u32)v]) continue;
+			i32 m =0;
+			for (i32 d =0; d <4; d++) { i32 e =en[v *4 +d]; m |=mw.b2i(e >=0 && s[e] ==1) <<d; }
+			p2 +=cost[m] *(1L +v /w +1000L *(v %w));
+		}
+		Console.WriteLine($"Part 1: {p1}\nPart 2: {p2}");
 	}
 }
 ```
