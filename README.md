@@ -20,7 +20,7 @@ Expect `unsafe` code and very dense formatting.
 | [Day 7](#day-7) | ** |
 | [Day 8](#day-8) | ** |
 | [Day 9](#day-9) | ** |
-| Day 10 | todo |
+| [Day 10](#day-10) | * |
 | Day 11 | todo |
 | Day 12 | todo |
 
@@ -623,15 +623,6 @@ using System;
 using System.IO;
 using System.Runtime.CompilerServices;
 
-using u8 = byte;
-using u16 = System.UInt16;
-using u32 = System.UInt32;
-using u64 = System.UInt64;
-using i8 = sbyte;
-using i16 = System.Int16;
-using i32 = System.Int32;
-using i64 = System.Int64;
-
 static class mw {
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public static i32 b2i(bool b) => Unsafe.As<bool, u8>(ref b);
@@ -834,6 +825,123 @@ static unsafe class Day09 {
 		Console.WriteLine($"Part 1: {p1}\nPart 2: {p2}");
 	}
 }
+```
+
+</details>
+
+[↑ Back to index](#index)
+
+---
+
+## Day 10
+
+[Puzzle](https://adventofcode.com/2026/day/10) · Icy Expanse: guide the robots in each frozen region onto separate shelters using as few move instructions as possible.
+
+- Part 1: for each region, find the fewest instructions to put every robot on its own shelter, then multiply the region totals together
+- Part 2: todo
+
+<details>
+<summary>Show code</summary>
+
+```csharp
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Runtime.CompilerServices;
+
+using u128 = System.UInt128;
+
+static class mw {
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
+	public static i32 b2i(bool b) => Unsafe.As<bool, u8>(ref b);
+}
+
+static unsafe class Day10 {
+	const i64 INF =1L <<40;
+
+	/* cheapest way to put every robot on its own shelter: BFS distances, then min cost assignment */
+	static i64 solve(List<string> g) {
+		i32 h =g.Count, w =g[0].Length, hw =h *w, n =0, m =0;
+		i32 *//:
+			rb =stackalloc i32[hw], sh =stackalloc i32[hw], /* robot / shelter cells */
+			d =stackalloc i32[hw], qu =stackalloc i32[hw +1],
+			off =stackalloc i32[4] { -w, w, -1, 1 };
+
+		for (i32 p =0; p <hw; p++) {
+			char c =g[p /w][p %w];
+			rb[n] =p; n +=mw.b2i(c =='@');
+			sh[m] =p; m +=mw.b2i(c =='S');
+		}
+		if (n >m) return INF; /* more robots than shelters */
+		/* <NR># this is some evil shit, i was tryna figure out for a while why i was getting stupid values */
+
+		i32 M =m +1;
+		i64 *//:
+			a =stackalloc i64[(n +1) *M],
+			u =stackalloc i64[n +1], v =stackalloc i64[M], mv =stackalloc i64[M]; /* mv =minv */
+		i32 *//:
+			pp =stackalloc i32[M], way =stackalloc i32[M];
+		bool *used =stackalloc bool[M];
+
+		for (i32 i =0; i <n; i++) { /* BFS from robot i */
+			i32 head =0, tail =1;
+			new Span<i32>(d, hw).Fill(-1);
+			d[rb[i]] =0; qu[0] =rb[i];
+			while (head <tail) {
+				i32 p =qu[head++], x =p %w, y =p /w;
+				for (i32 k =0; k <4; k++) {
+					i32 nx =x +(k >>1 &1) *(2 *(k &1) -1), ny =y +(~k >>1 &1) *(2 *(k &1) -1); /* U D L R */
+					i32 ok =mw.b2i((u32)nx <(u32)w & (u32)ny <(u32)h), np =ok !=0 ?p +off[k] :p; /* out of bounds */
+					i32 push =ok &mw.b2i(g[np /w][np %w] !='#') &mw.b2i(d[np] <0);
+					qu[tail] =np; d[np] =push !=0 ?d[p] +1 :d[np]; tail +=push;
+				}
+			}
+			for (i32 j =0; j <m; j++) a[(i +1) *M +j +1] =d[sh[j]] <0 ?INF :d[sh[j]];
+		}
+
+		for (i32 i =1; i <=n; i++) { /* hungarian algorithm */
+			i32 j0 =0, j1; /* <NR># pretty sure it was MWA that showed me this*/
+			pp[0] =i;
+			for (i32 j =0; j <=m; j++) { mv[j] =INF; used[j] =false; }
+			do {
+				used[j0] =true;
+				i32 i0 =pp[j0]; i64 delta =INF; j1 =0;
+				for (i32 j =1; j <=m; j++) {
+					if (used[j]) continue;
+					i64 cur =a[i0 *M +j] -u[i0] -v[j];
+					i32 lt =mw.b2i(cur <mv[j]);
+					mv[j] =lt !=0 ?cur :mv[j]; way[j] =lt !=0 ?j0 :way[j];
+					i32 bt =mw.b2i(mv[j] <delta);
+					delta =bt !=0 ?mv[j] :delta; j1 =bt !=0 ?j :j1;
+				}
+				for (i32 j =0; j <=m; j++) {
+					i32 us =mw.b2i(used[j]);
+					u[pp[j]] +=delta *us; v[j] -=delta *us; mv[j] -=delta *(1 -us);
+				}
+				j0 =j1;
+			} while (pp[j0] !=0);
+			do { j1 =way[j0]; pp[j0] =pp[j1]; j0 =j1; } while (j0 !=0);
+		}
+
+		i64 sum =0;
+		for (i32 j =1; j <=m; j++) sum +=a[pp[j] *M +j] *mw.b2i(pp[j] !=0);
+		return sum;
+	}
+
+	static void Main() {
+		List<string> g =new();
+		u128 prod =1;
+
+		foreach (string line in File.ReadAllLines("day_10.txt").Append("")) { /* trailing blank flushes the last region */
+			if (line.Length >0) { g.Add(line); continue; }
+			if (g.Count ==0) continue;
+			prod *=(u64)solve(g);
+			g.Clear();
+		}
+		Console.WriteLine($"Part 1: {prod}");
+	}
+}
+
 ```
 
 </details>
