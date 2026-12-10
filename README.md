@@ -380,9 +380,9 @@ static unsafe class Day06 {
 
 [Puzzle](https://adventofcode.com/2026/day/7) · Emergency Backup Shovel: work out where the shovel and the buried X are from a pile of location instructions.
 
-Part 1: resolve every named location from at, offset and between lines, then read the position of SHOVEL
+- Part 1: resolve every named location from at, offset and between lines, then read the position of SHOVEL
 
-Part 2: same resolved map, read the position of X, which can only be found by solving instructions backwards
+- Part 2: same resolved map, read the position of X, which can only be found by solving instructions backwards
 
 <details>
 <summary>Show code</summary>
