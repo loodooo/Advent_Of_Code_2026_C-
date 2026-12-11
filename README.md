@@ -838,7 +838,7 @@ static unsafe class Day09 {
 [Puzzle](https://adventofcode.com/2026/day/10) · Icy Expanse: guide the robots in each frozen region onto separate shelters using as few move instructions as possible.
 
 - Part 1: for each region, find the fewest instructions to put every robot on its own shelter, then multiply the region totals together
-- Part 2: todo
+- Part 2: for each region, find the fewest instructions to put every robot on its own shelter, but each instruction effects all robots of a region, then multiply the region totals together
 
 <details>
 <summary>Show code</summary>
