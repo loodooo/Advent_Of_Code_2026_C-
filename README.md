@@ -20,8 +20,8 @@ Expect `unsafe` code and very dense formatting.
 | [Day 7](#day-7) | ** |
 | [Day 8](#day-8) | ** |
 | [Day 9](#day-9) | ** |
-| [Day 10](#day-10) | * |
-| Day 11 | todo |
+| [Day 10](#day-10) | ** |
+| Day 11 | * |
 | Day 12 | todo |
 
 ## Running
